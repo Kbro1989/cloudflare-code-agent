@@ -13,7 +13,7 @@
 	},
 	"dependencies": {
 		"@opennextjs/cloudflare": "1.18.0",
-		"next": "16.1.7",
+		"next": "16.2.6",
 		"react": "19.2.1",
 		"react-dom": "19.2.1"
 	},
@@ -27,7 +27,7 @@
 		"eslint-config-next": "16.0.7",
 		"tailwindcss": "4.1.17",
 		"typescript": "5.9.3",
-		"wrangler": "4.77.0"
+		"wrangler": "4.97.0"
 	},
 	"private": true,
 	"scripts": {
