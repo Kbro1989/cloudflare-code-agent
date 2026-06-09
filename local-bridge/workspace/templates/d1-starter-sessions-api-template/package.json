@@ -22,7 +22,7 @@
 		"@cloudflare/vitest-pool-workers": "0.8.71",
 		"durable-utils": "0.3.4",
 		"typescript": "5.8.3",
-		"vitest": "3.2.4",
+		"vitest": "3.2.6",
 		"wrangler": "4.77.x"
 	},
 	"scripts": {
