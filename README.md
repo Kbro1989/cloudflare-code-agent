@@ -1,85 +1,40 @@
-# Cloudflare Code Agent
+# cloudflare-code-agent — COMMANDER Agent
 
-A serverless reasoning engine that interprets coding tasks and produces verifiable code artifacts.
+> Cloudflare Workers · TypeScript · Agents SDK · AIChatAgent
 
-## API Contract
+**COMMANDER AGENT** — `AIChatAgent` subclass that orchestrates Coder, Artist, and Thinker
+sub-agents. Dispatches tasks via KV task queue with local POG CLI bridge support.
 
-### POST /agent/run
+## Agent Protocols
 
-**Request:**
-```json
-{
-  "sessionId": "uuid",
-  "input": "Fix TS1005 in opcode_reader.ts",
-  "files": {
-    "opcode_reader.ts": "function foo() { return 1; }"
-  },
-  "options": {
-    "output": "diff",
-    "auto": true
-  }
-}
-```
-
-**Response (Success):**
-```json
-{
-  "intent": "implement",
-  "plan": ["Apply requested change"],
-  "artifact": "diff --git a/opcode_reader.ts b/opcode_reader.ts\n..."
-}
-```
-
-**Response (Error):**
-```json
-{
-  "intent": "implement",
-  "plan": ["Apply requested change"],
-  "error": {
-    "type": "context",
-    "message": "Context mismatch",
-    "details": "File: a.ts, near line 1, expected: \"function foo() {}\""
-  }
-}
-```
-
-## Scripts
-
-```bash
-# Development
-npm run dev              # Start local dev server
-npm run deploy           # Deploy to production
-
-# Testing
-npm run test             # Run full test matrix
-npm test:unit            # Run unit tests (Deno)
-
-# Infrastructure
-npm run kv:create        # Create KV namespace (once)
-```
-
-## Test Matrix
-
-```bash
-# Happy path
-curl -X POST http://localhost:8787/agent/run \
-  -d '{"sessionId":"test","input":"Rename foo to bar","files":{"a.ts":"function foo() {}"}}'
-
-# Expected failure (no diff markers)
-curl -X POST http://localhost:8787/agent/run \
-  -d '{"sessionId":"test","input":"Say hello","files":{"a.ts":""}}'
-```
+| Channel | Protocol |
+|---|---|
+| IMAGE | Rewrite prompt → `generate_image` tool → no `[IMAGE:]` in output |
+| CODE | `list_files` → `read_file` → plan → `write_file`/`terminal_exec` |
+| THINK | Containerized reasoning → DIRECTIVE only |
+| REFRESH | After workspace changes → `[REFRESH]` tag |
+| OMNI | 5-turn completion loop |
 
 ## Architecture
 
-- **Validator**: Three-stage execution gate (structure → parse → context)
-- **Retry Loop**: One retry with stage-aware corrective feedback
-- **Intent Caching**: Per-session KV store to prevent oscillation
-- **Model**: Treated as untrusted diff generator
+```
+src/
+├── index.ts          # Worker entry + RateLimiter DO + 85+ model registry
+├── agent.ts          # CodeAgent (AIChatAgent subclass)
+├── modelRouter.ts    # Task classification + model selection
+├── api.ts            # REST handlers
+├── agent/            # Sub-agent implementations
+├── memory/           # KV memory layer
+├── models/           # Model definitions
+├── services/
+└── session/
+```
 
-## Key Decisions
+## Task Queue
 
-- All failures funnel through the same retry path
-- Validation is pure and deterministic
-- No prose leaks; only diffs or structured errors
-- Forward scan tolerance (5 lines) for context fuzz
+KV-backed async dispatch (`CACHE` namespace). 30s polling, 300s TTL per task.
+Local bridge: `http://127.0.0.1:3040` (POG CLI coder integration).
+
+```bash
+wrangler deploy
+```
